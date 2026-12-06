@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>一元分式不等式 · 分情况批阅台</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div>
+        <h1>一元分式不等式 · 分情况批阅台</h1>
+        <p class="subtitle">题面：分式与 0 比较，分子 / 分母各至多 4 个整数系数一次因式；分支至多两层；末支解集支持区间并集、单点与空集。</p>
+      </div>
+      <div class="topbar-badge" id="engineBadge">精确分数运算 · 分母零点恒排除</div>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <!-- ============ 录入区 ============ -->
+    <section class="card" id="problemCard">
+      <div class="card-head">
+        <h2><span class="step-no">1</span>原题题面</h2>
+        <div class="op-picker" role="group" aria-label="比较符">
+          <label class="op-option"><input type="radio" name="op" value=">"><span>&gt;</span></label>
+          <label class="op-option"><input type="radio" name="op" value=">=" checked><span>≥</span></label>
+          <label class="op-option"><input type="radio" name="op" value="<"><span>&lt;</span></label>
+          <label class="op-option"><input type="radio" name="op" value="<="><span>≤</span></label>
+        </div>
+      </div>
+
+      <div class="factor-grid">
+        <div class="factor-block">
+          <div class="factor-title">分子（至多 4 个一次因式）</div>
+          <div class="factor-rows" id="numeratorRows"></div>
+        </div>
+        <div class="factor-ratio" aria-hidden="true">÷</div>
+        <div class="factor-block">
+          <div class="factor-title">分母（至多 4 个一次因式）</div>
+          <div class="factor-rows" id="denominatorRows"></div>
+        </div>
+      </div>
+
+      <div class="statement-preview" id="statementPreview" aria-live="polite"></div>
+      <div class="field-error summary-inline" id="problemError"></div>
+    </section>
+
+    <section class="card" id="branchesCard">
+      <div class="card-head">
+        <h2><span class="step-no">2</span>分支条件与末支解集</h2>
+        <div class="head-actions">
+          <button type="button" class="btn btn-ghost" id="addTopBtn">＋ 添加第 1 层分支</button>
+        </div>
+      </div>
+      <p class="hint">每个第 1 层分支二选一：直接作为<b>末支</b>填写解集；或设为<b>父支</b>再添加至多一层（第 2 层）子分支。批阅时末支范围 = 路径上各层条件的交集。</p>
+      <div id="branchEditor" class="branch-editor"></div>
+    </section>
+
+    <section class="card actions-card">
+      <div class="actions-row">
+        <button type="button" class="btn btn-primary btn-lg" id="gradeBtn">批阅并生成报告</button>
+        <button type="button" class="btn btn-secondary" id="exampleBtn">载入示例（含典型错误）</button>
+        <button type="button" class="btn btn-secondary" id="correctExampleBtn">载入全对示例</button>
+        <button type="button" class="btn btn-ghost" id="clearBtn">清空表单</button>
+      </div>
+      <div class="error-panel" id="errorPanel" hidden>
+        <div class="error-panel-head">
+          <strong>录入有误，未生成新报告。</strong>
+          <span>下面标出了位置；<b>上次成功报告仍保留在页面下方</b>，修正后可再次批阅。</span>
+        </div>
+        <ul class="error-list" id="errorList"></ul>
+      </div>
+      <div class="form-status" id="formStatus" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- ============ 报告区 ============ -->
+    <section id="reportArea" aria-live="polite">
+      <div class="report-placeholder" id="reportPlaceholder">
+        <div class="placeholder-icon">📝</div>
+        <p>填好题面与分支后点击「批阅并生成报告」。</p>
+        <p class="hint">报告将逐末支给出标准真解、漏解 / 增解反例，并在整题与每个父支下列出未被子支覆盖的真解（含漏掉的单个端点）。</p>
+      </div>
+      <div id="reportContent"></div>
+    </section>
+
+    <!-- ============ 语法说明 ============ -->
+    <section class="card help-card">
+      <details>
+        <summary>录入语法与批阅规则说明</summary>
+        <div class="help-grid">
+          <div>
+            <h3>因式</h3>
+            <p>整数系数一次式：<code>x</code>、<code>-x</code>、<code>2x</code>、<code>x-1</code>、<code>2x+3</code>、<code>-x+1</code>。每行一个，留空即不使用；分子、分母各最多 4 行。</p>
+            <h3>区间条件</h3>
+            <p>支持不等式链与括号区间：<code>x&gt;1</code>、<code>x≥2</code>、<code>1≤x&lt;3</code>、<code>-2&lt;x≤0</code>、<code>2x-1&gt;0</code>、<code>x=2</code>、<code>(1,3]</code>。</p>
+          </div>
+          <div>
+            <h3>末支解集</h3>
+            <p>空集：<code>∅</code>、<code>空集</code>；单点：<code>{2}</code>、<code>x=2</code>、<code>2</code>；区间：<code>[1,2]</code>、<code>(1,2)</code>、<code>[1,2)</code>、<code>(-∞,2]</code>、<code>(3,+∞)</code>；并集：<code>[1,2) ∪ {3} ∪ (4,+∞)</code>，顶层也可用逗号、中文逗号或「或」分隔。</p>
+            <h3>批阅规则</h3>
+            <p>所有计算使用精确分数；分母为零的点在真值、末支与覆盖检查中一律排除，并单独列出。非严格不等号才包含分子零点。漏解 = 标准真解 − 录入解集；增解 = 录入解集 − 标准真解，并给出可代入验算的反例。</p>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">Flask + 原生 JavaScript · 单份题面快照驱动上下层全部结论 · 支持 Docker Compose 启动</div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
